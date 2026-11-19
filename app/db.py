@@ -1,15 +1,9 @@
-"""Both databases live here.
+# manage both databases used by the application
+# SQLite stores user accounts, password hashes, reset tokens and audit logs
+# MongoDB stores support cases, conversations and encrypted text
+# keep different types of data in separate databases for better organisation and security
+# check case ownership using student_user_id because the databases do not share foreign keys
 
-  SQLite (instance/users.db)   accounts, password hashes, reset tokens, audit log
-  MongoDB (collection "cases") the support cases, each one a single document with its
-                               conversation inside, and the text encrypted
-
-Why two? They hold different kinds of data. Accounts and the audit log want a strict table
-layout, a case with its messages fits one document better, and if either store leaks on its
-own the attacker gets very little. The catch is there are no foreign keys between them, so
-the code checks the link (a case's student_user_id) itself.
-
-"""
 import os
 import sqlite3
 from pathlib import Path
