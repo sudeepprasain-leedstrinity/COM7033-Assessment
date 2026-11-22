@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Privacy{% endblock %}
+{% block content %}
+<div class="medium">
+  <div class="head"><h1>Privacy</h1></div>
+
+  <div class="card">
+    <h2>What we keep</h2>
+    <ul class="list">
+      <li>Your name, student ID, course and university email.</li>
+      <li>What you write in your requests and messages.</li>
+    </ul>
+    <p class="muted mb-0">Please leave out details about other people.</p>
+  </div>
+
+  <div class="card">
+    <h2>Who can read it</h2>
+    <ul class="list">
+      <li><strong>You</strong> can read your own requests and the replies you get.</li>
+      <li><strong>Support staff</strong> can read requests nobody has taken yet and the ones assigned to them. They can also write internal notes that you cannot see.</li>
+      <li><strong>Administrators</strong> can see the category and status of a request, but not what you wrote.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>How it is protected</h2>
+    <ul class="list">
+      <li>The text of requests and messages is encrypted before it is saved.</li>
+      <li>Accounts and requests are kept in two separate databases.</li>
+      <li>Passwords are stored as one-way hashes, so nobody can read them.</li>
+      <li>Accounts are locked for a while after repeated wrong passwords.</li>
+      <li>Every sign-in and every view of a request is written to a log that staff cannot edit.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Your rights</h2>
+    <p class="mb-0">Under UK data protection law you can ask what we hold about you, ask for corrections, and complain to the university's Data Protection Officer. Requests are archived rather than deleted, so we can show they were handled properly.</p>
+  </div>
+</div>
+{% endblock %}

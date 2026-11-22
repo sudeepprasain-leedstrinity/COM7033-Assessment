@@ -1,14 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<section class="hero-panel">
+  <div>
+    <h1>Get the support you need, in one private place.</h1>
+    <p>Send a request to the university's Student Support team, follow what happens next and reply to staff here, instead of searching through your email.</p>
+    <div class="actions">
+      <a class="btn" href="{{ url_for('auth.register') }}">Create a student account</a>
+      <a class="btn btn-plain" href="{{ url_for('auth.login') }}">Sign in</a>
+    </div>
+  </div>
+  <div class="hero-card" aria-hidden="true">
+    <div class="hc-head"><strong>My requests</strong><span class="badge badge-in-progress">In Progress</span></div>
+    <div class="line w100"></div><div class="line w70"></div>
+    <ol class="stepper"><li class="done">New</li><li class="current">In Progress</li><li>Awaiting</li><li>Closed</li></ol>
+    <div class="hc-row"><span class="avatar avatar-teal">SS</span><div class="line"></div></div>
+    <div class="line w40"></div>
+  </div>
+</section>
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
-    <h1>COM7033 - Assessment</h1>
-    <p>My Flask application is running successfully!</p>
-</body>
-</html>
+<section class="three" aria-label="How it works">
+  <div class="card"><div class="number-badge">1</div><h2>Tell us what is happening</h2>
+    <p>Choose a category such as academic, financial, wellbeing, disability or accommodation, and describe the situation in your own words.</p></div>
+  <div class="card"><div class="number-badge">2</div><h2>Follow your request</h2>
+    <p>See the status at a glance, and read and answer messages from the team in one place.</p></div>
+  <div class="card"><div class="number-badge">3</div><h2>Kept private</h2>
+    <p>What you write is encrypted and only the people dealing with your case can read it. <a href="{{ url_for('main.privacy') }}">How we protect your data</a>.</p></div>
+</section>
+{% endblock %}
