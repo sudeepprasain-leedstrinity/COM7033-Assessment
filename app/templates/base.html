@@ -1,0 +1,66 @@
+{# common page layout with the top bar, messages and footer #}
+
+
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Student Support{% endblock %} - Student Support</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="{{ url_for('main.index') }}">
+     
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/><path d="M21 16v2a4 4 0 0 1-4 4h-5"/></svg>
+      Student Support
+    </a>
+    <nav aria-label="Main">
+      {% for item in nav_items %}
+        <a href="{{ item.url }}" {% if item.current %}aria-current="page"{% endif %}>{{ item.label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="who">
+      {% if g.user %}
+        <details class="menu">
+          <summary aria-label="Account menu">
+            <span class="avatar" aria-hidden="true">{{ g.user['full_name']|initials }}</span>
+            <span class="name">{{ g.user['full_name'] }}</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+          <div class="menu-panel">
+            <div class="who-line"><strong>{{ g.user['full_name'] }}</strong><br><span class="muted small">{{ g.user['email'] }}</span></div>
+            <a href="{{ url_for('auth.change_password') }}">Change password</a>
+            <a href="{{ url_for('main.privacy') }}">Privacy</a>
+            <form method="post" action="{{ url_for('auth.logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit">Sign out</button>
+            </form>
+          </div>
+        </details>
+      {% else %}
+        <a class="btn btn-plain btn-small" href="{{ url_for('auth.login') }}">Sign in</a>
+        <a class="btn btn-small" href="{{ url_for('auth.register') }}">Create account</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <div class="flash flash-{{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">COM7033 Secure Software Development. <a href="{{ url_for('main.privacy') }}">Privacy</a></div>
+</footer>
+</body>
+</html>
