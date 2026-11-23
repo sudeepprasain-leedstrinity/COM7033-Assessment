@@ -16,6 +16,8 @@ from .forms import (ChangePasswordForm, ForgotPasswordForm, LoginForm, RegisterF
 from .security import (DUMMY_HASH, clean_text, hash_password, iso, login_required,
                         needs_rehash, now_iso, password_problems, start_session, utcnow,
                         verify_password)
+from . import reset
+
 
 bp = Blueprint("auth", __name__)
 
@@ -179,3 +181,79 @@ def change_password():
                 flash("Your password has been changed.", "success")
                 return redirect(home_for(fresh))
     return render_template("auth/change_password.html", form=form), (400 if form.errors else 200)
+
+
+
+# forgot password: allow users to request a reset link and then choose a new password
+
+RESET_REQUEST_MESSAGE = ("If an account exists for that email address, we have sent a link to "
+                         "reset the password. It works once and expires in "
+                         "{minutes} minutes.")
+
+
+def _reset_link(token: str) -> str:
+    # create the full reset link for the email
+    # use the configured website address to prevent fake links through a changed Host header
+    path = url_for("auth.reset_password", token=token)
+    base = current_app.config["APP_BASE_URL"]
+    return f"{base}{path}" if base else url_for("auth.reset_password", token=token, _external=True)
+
+
+@bp.route("/forgot-password", methods=["GET", "POST"])
+@limiter.limit("5 per hour", methods=["POST"])  # stops mass-requesting resets
+def forgot_password():
+    # collect the user's email and send a password reset link
+    if g.user:
+        return redirect(url_for("auth.change_password"))
+    form = ForgotPasswordForm()
+    if form.validate_on_submit():
+        email = form.email.data.strip().lower()
+        user = get_db("users").execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+        if user is None or not user["is_active"]:
+            # use the same message whether the email address is registered or not
+            log_event("auth.reset_request", outcome="failure", details="unknown or inactive account")
+        elif reset.too_many_recent_requests(user["id"]):
+            log_event("auth.reset_request", target_type="user", target_id=user["id"],
+                      outcome="denied", actor_id=user["id"], actor_role=user["role"],
+                      details="too many requests")
+        else:
+            token = reset.create_token(user["id"], request.remote_addr)
+            minutes = current_app.config["RESET_TOKEN_MINUTES"]
+            reset.send_email(
+                user["email"], "Reset your Student Support password",
+                f"Hello {user['full_name']},\n\n"
+                f"Use this link to choose a new password (valid for {minutes} minutes, one use):\n"
+                f"{_reset_link(token)}\n\n"
+                "If you did not ask for this, you can ignore this email; your password has not "
+                "been changed.\n")
+            log_event("auth.reset_request", target_type="user", target_id=user["id"],
+                      actor_id=user["id"], actor_role=user["role"])
+        flash(RESET_REQUEST_MESSAGE.format(minutes=current_app.config["RESET_TOKEN_MINUTES"]),
+              "info")
+        return redirect(url_for("auth.login"))
+    return render_template("auth/forgot_password.html", form=form), (400 if form.errors else 200)
+
+
+@bp.route("/reset-password/<token>", methods=["GET", "POST"])
+@limiter.limit("10 per hour", methods=["POST"])  # stops guessing tokens
+def reset_password(token):
+    # use the emailed link to let the user choose a new password
+    user = reset.find_valid_token(token)
+    if user is None:
+        log_event("auth.reset_complete", outcome="failure", details="invalid or expired link")
+        flash("That reset link is invalid or has expired. Please request a new one.", "error")
+        return redirect(url_for("auth.forgot_password"))
+
+    form = SetNewPasswordForm()
+    if form.validate_on_submit():
+        problems = password_problems(form.new_password.data, user["email"], user["full_name"])
+        if problems:
+            form.new_password.errors.extend(problems)
+        else:
+            reset.finish_reset(user["id"], hash_password(form.new_password.data))
+            log_event("auth.reset_complete", target_type="user", target_id=user["id"],
+                      actor_id=user["id"], actor_role=user["role"])
+            flash("Your password has been reset. Please sign in with the new password.", "success")
+            return redirect(url_for("auth.login"))
+    return render_template("auth/reset_password.html", form=form, token=token), \
+        (400 if form.errors else 200)

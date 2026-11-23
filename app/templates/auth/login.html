@@ -10,6 +10,7 @@
         {{ csrf() }}
         {{ field(form.email) }}
         {{ field(form.password) }}
+        <div class="forgot"><a href="{{ url_for('auth.forgot_password') }}">Forgot your password?</a></div>
         <button class="btn" type="submit">Sign in</button>
       </form>
     </div>
