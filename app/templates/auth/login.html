@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, field %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="auth-box">
+  <div class="card auth-card">
+    <div class="auth-body">
+      <h1>Sign in</h1>
+      <form method="post" novalidate>
+        {{ csrf() }}
+        {{ field(form.email) }}
+        {{ field(form.password) }}
+        <div class="forgot"><a href="{{ url_for('auth.forgot_password') }}">Forgot your password?</a></div>
+        <button class="btn" type="submit">Sign in</button>
+      </form>
+    </div>
+    <div class="auth-foot">New here? <a href="{{ url_for('auth.register') }}">Create an account</a></div>
+  </div>
+</div>
+{% endblock %}
