@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status, urgent, when, cat %}
+{% block title %}My requests{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>My requests</h1>
+    <p class="muted">{{ counts['open'] }} open, {{ counts['awaiting'] }} waiting for your reply, {{ counts['closed'] }} closed.</p></div>
+  <a class="btn" href="{{ url_for('student.new_case') }}">New request</a>
+</div>
+
+{% if total %}
+<div class="tabs" aria-label="Show">
+  {% for key, (label, _) in views.items() %}
+    <a href="{{ url_for('student.dashboard', view=key, category=category, q=q) }}" {% if key == view %}aria-current="true"{% endif %}>{{ label }} ({{ counts[key] }})</a>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <form class="search-row" method="get">
+    <input type="hidden" name="view" value="{{ view }}">
+    <input type="hidden" name="category" value="{{ category }}">
+    <input id="q" name="q" type="text" value="{{ q }}" maxlength="60" placeholder="Search by title or reference" aria-label="Search your requests">
+    <button class="btn" type="submit">Search</button>
+    {% if q or category or view %}<a class="btn btn-plain" href="{{ url_for('student.dashboard') }}">Clear</a>{% endif %}
+  </form>
+  <div class="filter-label">Category</div>
+  <div class="chips">
+    <a class="chip" href="{{ url_for('student.dashboard', view=view, q=q) }}" {% if not category %}aria-current="true"{% endif %}>All</a>
+    {% for c in categories %}
+      <a class="chip" href="{{ url_for('student.dashboard', view=view, category=c, q=q) }}" {% if category == c %}aria-current="true"{% endif %}>{{ c }}</a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if cases %}
+<div class="table-box"><table>
+  <thead><tr><th>Request</th><th>Category</th><th>Status</th><th>Support contact</th><th>Updated</th><th>Action</th></tr></thead>
+  <tbody>
+  {% for c in cases %}
+    <tr data-href="{{ url_for('student.case_detail', reference=c.reference) }}">
+      <td><a class="row-title" href="{{ url_for('student.case_detail', reference=c.reference) }}">{{ c.subject }}</a>{{ urgent(c.priority) }}<br><span class="muted small mono">{{ c.reference }}</span></td>
+      <td>{{ cat(c.category) }}</td>
+      <td>{{ status(c.status) }}</td>
+      <td>{{ c.assigned_staff_name or 'Not assigned yet' }}</td>
+      <td>{{ when(c.updated_at) }}</td>
+      <td class="actions-cell">
+        {% if c.status != 'Closed' %}
+        <button class="btn btn-small btn-danger-outline" type="button" data-dialog="withdraw-dialog"
+                data-action="{{ url_for('student.withdraw', reference=c.reference) }}" data-title="{{ c.subject }}">Withdraw</button>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% elif total %}
+<div class="card"><p class="mb-0">No requests match these filters. <a href="{{ url_for('student.dashboard') }}">Show all</a></p></div>
+{% else %}
+<div class="card"><p>You have not sent any requests yet.</p><a class="btn" href="{{ url_for('student.new_case') }}">Send your first request</a></div>
+{% endif %}
+{% include "student/_dialogs.html" %}
+{% endblock %}

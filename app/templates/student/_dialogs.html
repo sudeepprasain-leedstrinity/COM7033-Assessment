@@ -1,0 +1,14 @@
+{% from "_macros.html" import csrf %}
+
+<dialog id="withdraw-dialog">
+  <form method="post" action="">
+    {{ csrf() }}
+    <h2>Withdraw this request?</h2>
+    <p class="muted"><strong data-fill></strong></p>
+    <p>The request will be closed and the team stops working on it. You can always send a new one.</p>
+    <div class="actions">
+      <button class="btn btn-plain" type="button" data-close>Keep it</button>
+      <button class="btn btn-danger" type="submit">Withdraw</button>
+    </div>
+  </form>
+</dialog>

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import back, csrf, field, checkbox, category_picker %}
+{% block title %}{{ 'Edit request' if editing else 'New request' }}{% endblock %}
+{% block content %}
+<div class="medium">
+  {{ back(url_for('student.dashboard'), 'Back to my requests') }}
+  <div class="head"><div>
+    <h1>{{ 'Edit request' if editing else 'New request' }}</h1>
+    <p class="muted">{% if editing %}You can only change a request until someone picks it up.{% else %}If you are in danger right now, call 999. Choose Urgent only if you need a quick reply.{% endif %}</p>
+  </div></div>
+  <div class="card">
+    <form method="post" novalidate>
+      {{ csrf() }}
+      {{ category_picker(form.category) }}
+      {{ field(form.priority) }}
+      {{ field(form.subject, help='A short title. Please keep health details out of it.') }}
+      {{ field(form.description, help='Say what happened, when, and what would help. Leave out details about other people.') }}
+      {{ checkbox(form.consent) }}
+      <button class="btn" type="submit">{{ 'Save changes' if editing else 'Send request' }}</button>
+      <a class="btn btn-plain" href="{{ url_for('student.dashboard') }}">Cancel</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

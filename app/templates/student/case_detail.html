@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "_macros.html" import back, csrf, field, status, urgent, when, thread, stepper, cat %}
+{% block title %}{{ case.reference }}{% endblock %}
+{% block content %}
+{{ back(url_for('student.dashboard'), 'Back to my requests') }}
+<div class="head">
+  <div><h1>{{ case.subject }}</h1><p class="muted"><span class="mono">{{ case.reference }}</span> {{ cat(case.category) }}</p></div>
+  <div>{{ status(case.status) }}{{ urgent(case.priority) }}</div>
+</div>
+
+<div class="split">
+  <aside>
+    <div class="card">
+      <h2>Your request</h2>
+      <dl class="details-stack">
+        <dt>Support contact</dt><dd>{{ case.assigned_staff_name or 'Not assigned yet' }}</dd>
+        <dt>Sent</dt><dd>{{ when(case.submitted_at) }}</dd>
+        <dt>Last update</dt><dd>{{ when(case.updated_at) }}</dd>
+        {% if case.closed_at %}<dt>Closed</dt><dd>{{ when(case.closed_at) }}</dd>{% endif %}
+      </dl>
+    </div>
+
+    {% if can_edit or case.status != 'Closed' %}
+    <div class="card">
+      <h2>Actions</h2>
+      {% if can_edit %}
+      <div class="action-box">
+        <label>Change your request</label>
+        <a class="btn btn-plain" href="{{ url_for('student.edit_case', reference=case.reference) }}">Edit request</a>
+        <div class="help">Only possible until someone picks it up.</div>
+      </div>
+      {% endif %}
+      {% if case.status != 'Closed' %}
+      <div class="action-box">
+        <label>No longer need help?</label>
+        <button class="btn btn-danger-outline" type="button" data-dialog="withdraw-dialog"
+                data-action="{{ url_for('student.withdraw', reference=case.reference) }}" data-title="{{ case.subject }}">Withdraw request</button>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </aside>
+
+  <section>
+    <div class="card">
+      {{ stepper(case.status) }}
+      <h2>Conversation</h2>
+      {{ thread(case, messages) }}
+      {% if case.status == 'Closed' %}
+        <p class="muted">This request is closed.</p>
+      {% else %}
+        {% if case.status == 'Awaiting Student' %}<div class="flash flash-warning">The team is waiting for your reply.</div>{% endif %}
+        <form method="post" action="{{ url_for('student.reply', reference=case.reference) }}" novalidate>
+          {{ csrf() }}
+          {{ field(reply_form.body) }}
+          <button class="btn" type="submit">Send message</button>
+        </form>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% include "student/_dialogs.html" %}
+{% endblock %}
