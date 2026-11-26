@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "_macros.html" import back, csrf, field, status, urgent, when, thread, stepper, cat %}
+{% block title %}{{ case.reference }}{% endblock %}
+{% block content %}
+<div>
+  {{ back(url_for('staff.queue'), 'Back to the queue') }}
+  <div class="head">
+    <div><h1>{{ case.subject }}</h1><p class="muted"><span class="mono">{{ case.reference }}</span> {{ cat(case.category) }}</p></div>
+    <div>{{ status(case.status) }}{{ urgent(case.priority) }}</div>
+  </div>
+
+  <div class="split">
+    <aside>
+      <div class="card">
+        <div class="person-head"><span class="avatar avatar-lg" aria-hidden="true">{{ case.student_name|initials }}</span>
+          <div><strong>{{ case.student_name }}</strong><div class="muted small mono">{{ case.student_id }}</div></div></div>
+        <dl class="details-stack">
+          <dt>Course</dt><dd>{{ case.course or '-' }}</dd>
+          <dt>Sent</dt><dd>{{ when(case.submitted_at) }}</dd>
+          <dt>Last update</dt><dd>{{ when(case.updated_at) }}</dd>
+          <dt>Owner</dt><dd>{% if owned %}You{% else %}{{ case.assigned_staff_name or 'Nobody yet' }}{% endif %}</dd>
+        </dl>
+      </div>
+
+      {% if not case.assigned_staff_id %}
+      <div class="card">
+        <button class="btn btn-block" type="button" data-dialog="take-dialog"
+                data-action="{{ url_for('staff.claim', reference=case.reference) }}" data-title="{{ case.reference }} - {{ case.student_name }}">Take this case</button>
+      </div>
+      {% elif owned %}
+      <div class="card">
+        <h2>Actions</h2>
+        {% if has_transitions %}
+        <form class="action-box" method="post" action="{{ url_for('staff.change_status', reference=case.reference) }}">
+          {{ csrf() }}
+          <label for="status">Change status</label>
+          <div class="inline-fields">
+            {{ status_form.status() }}
+            <button class="btn" type="submit">Update</button>
+          </div>
+        </form>
+        {% endif %}
+        <div class="action-box">
+          <label>Give up this case</label>
+          <button class="btn btn-danger-outline" type="button" data-dialog="release-dialog"
+                  data-action="{{ url_for('staff.release', reference=case.reference) }}" data-title="{{ case.reference }} - {{ case.student_name }}">Hand back to queue</button>
+          <div class="help">Someone else can then take it.</div>
+        </div>
+      </div>
+      {% endif %}
+    </aside>
+
+    <section>
+      <div class="flash">This request contains personal information. Your access is recorded.</div>
+      <div class="card">
+        {{ stepper(case.status) }}
+        <h2>Conversation</h2>
+        {{ thread(case, messages) }}
+        {% if owned and case.status != 'Closed' %}
+        <form method="post" action="{{ url_for('staff.add_message', reference=case.reference) }}" novalidate>
+          {{ csrf() }}
+          <div class="field radios">
+            <label><input type="radio" name="visibility" value="student" checked> Reply to the student</label>
+            <label><input type="radio" name="visibility" value="internal"> Internal note (student cannot see it)</label>
+          </div>
+          {{ field(message_form.body) }}
+          <button class="btn" type="submit">Save</button>
+        </form>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+{% include "staff/_dialogs.html" %}
+{% endblock %}

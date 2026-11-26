@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status, urgent, when, pager, cat %}
+{% block title %}Case queue{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Case queue</h1>
+  <p class="muted">New requests and the ones you own. Urgent ones come first.</p></div></div>
+
+<div class="cards">
+  <div class="card"><div class="number">{{ summary.unassigned }}</div>waiting to be taken</div>
+  <div class="card"><div class="number">{{ summary.mine }}</div>my open cases</div>
+  <div class="card"><div class="number">{{ summary.urgent }}</div>urgent</div>
+  <div class="card"><div class="number">{{ summary.waiting }}</div>waiting for a student</div>
+</div>
+
+<form class="card filters" method="get">
+  <div class="field"><label for="scope">Show</label>
+    <select id="scope" name="scope">
+      <option value="all" {{ 'selected' if f.scope == 'all' }}>New and mine</option>
+      <option value="mine" {{ 'selected' if f.scope == 'mine' }}>Only mine</option>
+      <option value="unassigned" {{ 'selected' if f.scope == 'unassigned' }}>Only new (unassigned)</option>
+    </select></div>
+  <div class="field"><label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="" {{ 'selected' if not f.status }}>Open</option>
+      <option value="all" {{ 'selected' if f.status == 'all' }}>All</option>
+      {% for s in ['New', 'In Progress', 'Awaiting Student', 'Closed'] %}<option {{ 'selected' if f.status == s }}>{{ s }}</option>{% endfor %}
+    </select></div>
+  <div class="field"><label for="category">Category</label>
+    <select id="category" name="category"><option value="">Any</option>
+      {% for c in ['Academic', 'Financial', 'Wellbeing', 'Disability', 'Accommodation', 'Other'] %}<option {{ 'selected' if f.category == c }}>{{ c }}</option>{% endfor %}
+    </select></div>
+  <div class="field"><label for="q">Reference or student ID</label>
+    <input id="q" name="q" type="text" value="{{ f.q }}" maxlength="40"></div>
+  <button class="btn" type="submit">Filter</button>
+  <a class="btn btn-plain" href="{{ url_for('staff.queue') }}">Reset</a>
+</form>
+
+<p class="muted small">{{ total }} case{{ '' if total == 1 else 's' }}</p>
+{% if cases %}
+<div class="table-box"><table>
+  <thead><tr><th>Student</th><th>Case</th><th>Category</th><th>Status</th><th>Owner</th><th>Updated</th><th>Action</th></tr></thead>
+  <tbody>
+  {% for c in cases %}
+    <tr data-href="{{ url_for('staff.case_detail', reference=c.reference) }}">
+      <td>{{ c.student_name }}<br><span class="muted small mono">{{ c.student_id }}</span></td>
+      <td><a class="row-title" href="{{ url_for('staff.case_detail', reference=c.reference) }}">{{ c.subject }}</a>{{ urgent(c.priority) }}<br><span class="muted small mono">{{ c.reference }}</span></td>
+      <td>{{ cat(c.category) }}</td>
+      <td>{{ status(c.status) }}</td>
+      <td>{% if c.assigned_staff_id == g.user['id'] %}You{% else %}{{ c.assigned_staff_name or 'Nobody yet' }}{% endif %}</td>
+      <td>{{ when(c.updated_at) }}</td>
+      <td class="actions-cell">
+        {% if not c.assigned_staff_id %}
+          <button class="btn btn-small" type="button" data-dialog="take-dialog"
+                  data-action="{{ url_for('staff.claim', reference=c.reference) }}" data-title="{{ c.reference }} - {{ c.student_name }}">Take case</button>
+        {% elif c.assigned_staff_id == g.user['id'] %}
+          <button class="btn btn-small btn-danger-outline" type="button" data-dialog="release-dialog"
+                  data-action="{{ url_for('staff.release', reference=c.reference) }}" data-title="{{ c.reference }} - {{ c.student_name }}">Hand back</button>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>{{ pager(page, pages, 'staff.queue', args) }}</div>
+{% else %}
+<div class="card"><p class="mb-0">No cases match. Try different filters.</p></div>
+{% endif %}
+{% include "staff/_dialogs.html" %}
+{% endblock %}

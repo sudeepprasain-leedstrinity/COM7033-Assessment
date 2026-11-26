@@ -1,0 +1,28 @@
+
+{% from "_macros.html" import csrf %}
+
+<dialog id="take-dialog">
+  <form method="post" action="">
+    {{ csrf() }}
+    <h2>Take this case?</h2>
+    <p class="muted"><strong data-fill></strong></p>
+    <p>You will be its owner. Other staff will no longer see it, and the student is told you picked it up.</p>
+    <div class="actions">
+      <button class="btn btn-plain" type="button" data-close>Cancel</button>
+      <button class="btn" type="submit">Take case</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="release-dialog">
+  <form method="post" action="">
+    {{ csrf() }}
+    <h2>Hand back to the queue?</h2>
+    <p class="muted"><strong data-fill></strong></p>
+    <p>The case goes back to the shared queue so someone else can take it. You will not be able to open it afterwards.</p>
+    <div class="actions">
+      <button class="btn btn-plain" type="button" data-close>Cancel</button>
+      <button class="btn btn-danger" type="submit">Hand back</button>
+    </div>
+  </form>
+</dialog>
