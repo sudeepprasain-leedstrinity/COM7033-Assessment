@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_macros.html" import back, csrf, field %}
+{% block title %}New account{% endblock %}
+{% block content %}
+<div class="medium">
+  {{ back(url_for('admin.users'), 'Back to users') }}
+  <div class="head"><div><h1>New staff or admin account</h1>
+    <p class="muted">They must change the temporary password the first time they sign in. Send it to them separately and securely.</p></div></div>
+  <div class="card">
+    <form method="post" novalidate>
+      {{ csrf() }}
+      {{ field(form.full_name) }}
+      {{ field(form.email) }}
+      {{ field(form.role) }}
+      {{ field(form.temp_password, help='At least 12 characters.') }}
+      <button class="btn" type="submit">Create account</button>
+      <a class="btn btn-plain" href="{{ url_for('admin.users') }}">Cancel</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

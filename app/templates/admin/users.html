@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, when, pager %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Users</h1><p class="muted">Staff and administrator accounts, and help for students.</p></div>
+  <a class="btn" href="{{ url_for('admin.user_new') }}">New staff or admin</a></div>
+
+<form class="card filters" method="get">
+  <div class="field"><label for="role">Role</label>
+    <select id="role" name="role"><option value="">All roles</option>
+      {% for r in ['student', 'staff', 'admin'] %}<option value="{{ r }}" {{ 'selected' if role == r }}>{{ r|capitalize }}</option>{% endfor %}
+    </select></div>
+  <div class="field"><label for="q">Name or email</label><input id="q" name="q" type="text" value="{{ q }}" maxlength="60"></div>
+  <button class="btn" type="submit">Filter</button>
+  <a class="btn btn-plain" href="{{ url_for('admin.users') }}">Reset</a>
+</form>
+
+<p class="muted small">{{ total }} user{{ '' if total == 1 else 's' }}</p>
+<div class="table-box"><table>
+  <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Last sign-in</th><th>Actions</th></tr></thead>
+  <tbody>
+  {% for u in users %}
+    {% set locked = u.locked_until and u.locked_until > now %}
+    <tr>
+      <td><div class="person"><span class="avatar" aria-hidden="true">{{ u.full_name|initials }}</span>
+        <div><div class="row-title">{{ u.full_name }}</div><div class="muted small">{{ u.email }}</div></div></div></td>
+      <td><span class="badge badge-role-{{ u.role }}">{{ {'student': 'Student', 'staff': 'Support staff', 'admin': 'Administrator'}[u.role] }}</span></td>
+      <td>{% if not u.is_active %}<span class="badge badge-off">Inactive</span>{% elif locked %}<span class="badge badge-locked">Locked</span>{% else %}<span class="badge badge-active">Active</span>{% endif %}</td>
+      <td>{{ when(u.last_login_at) }}</td>
+      <td class="actions-cell">
+        {% if u.id != g.user['id'] %}
+        <button class="btn btn-plain btn-small" type="button" data-dialog="reset-dialog"
+                data-action="{{ url_for('admin.user_reset_password', user_id=u.id) }}" data-title="{{ u.full_name }}">Reset password</button>
+        {% if u.role != 'student' %}
+        <button class="btn btn-plain btn-small" type="button" data-dialog="role-dialog"
+                data-action="{{ url_for('admin.user_role', user_id=u.id) }}" data-title="{{ u.full_name }}" data-value="{{ u.role }}">Change role</button>
+        {% endif %}
+        <form class="inline" method="post" action="{{ url_for('admin.user_toggle_active', user_id=u.id) }}"
+              data-confirm="{{ 'Deactivate ' ~ u.full_name ~ '? They are signed out straight away.' if u.is_active else 'Reactivate ' ~ u.full_name ~ '?' }}">
+          {{ csrf() }}<button class="btn btn-small {{ 'btn-danger-outline' if u.is_active else 'btn-ok-outline' }}" type="submit">{{ 'Deactivate' if u.is_active else 'Reactivate' }}</button>
+        </form>
+        {% endif %}
+        {% if locked %}
+        <form class="inline" method="post" action="{{ url_for('admin.user_unlock', user_id=u.id) }}">
+          {{ csrf() }}<button class="btn btn-plain btn-small" type="submit">Unlock</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">No users found.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>{{ pager(page, pages, 'admin.users', args) }}</div>
+
+<dialog id="reset-dialog">
+  <form method="post" action="">
+    {{ csrf() }}
+    <h2>Reset password</h2>
+    <p class="muted">Set a temporary password for <strong data-fill></strong>. They are signed out everywhere and must choose their own at the next sign-in.</p>
+    <div class="field">
+      <label for="reset-password">Temporary password</label>
+      <input id="reset-password" name="temp_password" type="password" autocomplete="new-password" data-prefill>
+      <div class="help">At least 12 characters. Pass it on separately and securely.</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-plain" type="button" data-close>Cancel</button>
+      <button class="btn" type="submit">Set password</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="role-dialog">
+  <form method="post" action="">
+    {{ csrf() }}
+    <h2>Change role</h2>
+    <p class="muted">New role for <strong data-fill></strong>. They are signed out so the change applies straight away.</p>
+    <div class="field">
+      <label for="role-select">Role</label>
+      <select id="role-select" name="role" data-prefill><option value="staff">Support staff</option><option value="admin">Administrator</option></select>
+    </div>
+    <div class="actions">
+      <button class="btn btn-plain" type="button" data-close>Cancel</button>
+      <button class="btn" type="submit">Save role</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

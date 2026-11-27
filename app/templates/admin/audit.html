@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, when, pager %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Audit log</h1>
+  <p class="muted">Who did what and when. It records actions, never what a student wrote. Entries cannot be edited or removed.</p></div>
+  <form method="post" action="{{ url_for('admin.audit_verify') }}">{{ csrf() }}<button class="btn" type="submit">Check log is intact</button></form></div>
+
+<form class="card filters" method="get">
+  <div class="field"><label for="action">Action starts with</label><input id="action" name="action" type="text" value="{{ action }}" maxlength="30" placeholder="auth. or case."></div>
+  <div class="field"><label for="outcome">Result</label>
+    <select id="outcome" name="outcome"><option value="">Any</option>
+      {% for o in ['success', 'failure', 'denied', 'locked'] %}<option {{ 'selected' if outcome == o }}>{{ o }}</option>{% endfor %}
+    </select></div>
+  <button class="btn" type="submit">Filter</button>
+  <a class="btn btn-plain" href="{{ url_for('admin.audit') }}">Reset</a>
+</form>
+
+<p class="muted small">{{ total }} entr{{ 'y' if total == 1 else 'ies' }}</p>
+<div class="table-box"><table>
+  <thead><tr><th>#</th><th>Time</th><th>Who</th><th>Action</th><th>About</th><th>Result</th><th>IP address</th><th>Details</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td class="mono">{{ r.id }}</td><td>{{ when(r.ts) }}</td>
+      <td>{% if r.actor_id %}user {{ r.actor_id }} ({{ r.actor_role }}){% else %}nobody signed in{% endif %}</td>
+      <td class="mono">{{ r.action }}</td>
+      <td class="mono">{{ r.target_type or '-' }} {{ r.target_id or '' }}</td>
+      <td>{{ r.outcome }}</td><td class="mono">{{ r.ip or '-' }}</td><td>{{ r.details or '' }}</td>
+    </tr>
+  {% else %}<tr><td colspan="8" class="muted">No matching entries.</td></tr>{% endfor %}
+  </tbody>
+</table>{{ pager(page, pages, 'admin.audit', args) }}</div>
+{% endblock %}
