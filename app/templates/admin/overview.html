@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "_macros.html" import when %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<div class="head"><h1>Overview</h1></div>
+
+<div class="cards">
+  <div class="card"><div class="stat-big">{{ stats.open }}</div><div class="stat-label">Open cases</div></div>
+  <div class="card"><div class="stat-big">{{ stats.urgent }}</div><div class="stat-label">Urgent and open</div></div>
+  <div class="card"><div class="stat-big">{{ stats.unassigned }}</div><div class="stat-label">Waiting for a staff member</div></div>
+  <div class="card"><div class="stat-big">{{ stats.total }}</div><div class="stat-label">Cases in total</div></div>
+</div>
+
+<div class="two">
+  <div class="card">
+    <h2>Cases by status</h2>
+    {% set most = stats.by_status.values()|max if stats.by_status else 1 %}
+    {% for s in ['New', 'In Progress', 'Awaiting Student', 'Closed'] %}
+      <div class="bar-row"><span>{{ s }}</span><progress value="{{ stats.by_status.get(s, 0) }}" max="{{ most or 1 }}"></progress><strong>{{ stats.by_status.get(s, 0) }}</strong></div>
+    {% endfor %}
+  </div>
+  <div class="card">
+    <h2>Cases by category</h2>
+    {% set most = stats.by_category.values()|max if stats.by_category else 1 %}
+    {% for c in ['Academic', 'Financial', 'Wellbeing', 'Disability', 'Accommodation', 'Other'] %}
+      <div class="bar-row"><span>{{ c }}</span><progress value="{{ stats.by_category.get(c, 0) }}" max="{{ most or 1 }}"></progress><strong>{{ stats.by_category.get(c, 0) }}</strong></div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="two">
+  <div class="card">
+    <h2>People</h2>
+    <div class="bar-row"><span>Students</span><progress value="{{ user_counts.get('student', 0) }}" max="{{ user_counts.values()|sum or 1 }}"></progress><strong>{{ user_counts.get('student', 0) }}</strong></div>
+    <div class="bar-row"><span>Support staff</span><progress value="{{ user_counts.get('staff', 0) }}" max="{{ user_counts.values()|sum or 1 }}"></progress><strong>{{ user_counts.get('staff', 0) }}</strong></div>
+    <div class="bar-row"><span>Administrators</span><progress value="{{ user_counts.get('admin', 0) }}" max="{{ user_counts.values()|sum or 1 }}"></progress><strong>{{ user_counts.get('admin', 0) }}</strong></div>
+    <p class="small muted mb-0">Active accounts only.</p>
+  </div>
+  <div class="card">
+    <h2>Quick actions</h2>
+    <div class="todo">
+      <div><strong>Review cases</strong><span class="muted small">{{ stats.unassigned }} open case{{ '' if stats.unassigned == 1 else 's' }} without an owner</span></div>
+      <a class="btn btn-plain btn-small" href="{{ url_for('admin.cases') }}">Open cases</a>
+    </div>
+    <div class="todo">
+      <div><strong>Add a team member</strong><span class="muted small">Create a staff or admin account</span></div>
+      <a class="btn btn-plain btn-small" href="{{ url_for('admin.user_new') }}">New account</a>
+    </div>
+    <div class="todo">
+      <div><strong>Check the audit log</strong><span class="muted small">Make sure nothing has been changed</span></div>
+      <a class="btn btn-plain btn-small" href="{{ url_for('admin.audit') }}">Open log</a>
+    </div>
+  </div>
+</div>
+
+<div class="card flush">
+  <div class="head panel-head"><h2>Latest activity</h2><a class="btn btn-plain btn-small" href="{{ url_for('admin.audit') }}">Open the audit log</a></div>
+  <div class="table-box plain"><table>
+    <thead><tr><th>Time</th><th>Action</th><th>About</th><th>Result</th></tr></thead>
+    <tbody>
+    {% for r in recent %}
+      <tr><td>{{ when(r.ts) }}</td><td class="mono">{{ r.action }}</td><td class="mono">{{ r.target_type or '-' }} {{ r.target_id or '' }}</td><td>{{ r.outcome }}</td></tr>
+    {% else %}<tr><td colspan="4" class="muted">Nothing yet.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

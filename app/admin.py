@@ -41,6 +41,69 @@ def _active_admin_count() -> int:
         "SELECT COUNT(*) FROM users WHERE role='admin' AND is_active=1").fetchone()[0]
 
 
+# overview
+@bp.route("/")
+@admin_only
+def overview():
+    users_db = get_db("users")
+    user_counts = {r["role"]: r["n"] for r in users_db.execute(
+        "SELECT role, COUNT(*) n FROM users WHERE is_active=1 GROUP BY role")}
+    recent, _ = query_events(per_page=6)
+    return render_template("admin/overview.html", stats=cases.stats(), user_counts=user_counts,
+                           recent=recent)
+
+
+# cases
+@bp.route("/cases", endpoint="cases")  # keep the admin.cases endpoint because it is used by the navigation
+@admin_only
+def cases_view():
+    f = cases.staff_filters_from_request()
+    f["archived"] = "1" if request.args.get("archived") == "1" else ""
+    per_page = current_app.config["PAGE_SIZE"]
+    page = _page()
+    rows, total = cases.list_for_admin(f, page, per_page)
+    staff = get_db("users").execute(
+        "SELECT id, full_name FROM users WHERE role='staff' AND is_active=1 "
+        "ORDER BY full_name").fetchall()
+    assign_form = AssignForm()
+    assign_form.staff_id.choices = [(s["id"], s["full_name"]) for s in staff]
+    args = {k: v for k, v in f.items() if v and k != "scope"}
+    return render_template("admin/cases.html", cases=rows, total=total, page=page,
+                           pages=_pages(total, per_page), f=f, args=args,
+                           assign_form=assign_form, action_form=EmptyForm())
+
+
+@bp.route("/cases/<reference>/assign", methods=["POST"])
+@admin_only
+def assign(reference):
+    case = cases.get_case_meta(reference) or abort(404)  # metadata only
+    form = AssignForm()
+    staff = get_db("users").execute(
+        "SELECT * FROM users WHERE role='staff' AND is_active=1").fetchall()
+    form.staff_id.choices = [(s["id"], s["full_name"]) for s in staff]
+    if not form.validate_on_submit():
+        flash("Choose an active staff member.", "error")
+    else:
+        target = next(s for s in staff if s["id"] == form.staff_id.data)
+        if cases.admin_assign(case, target):
+            flash(f"{reference} assigned to {target['full_name']}.", "success")
+        else:
+            flash("Archived cases cannot be assigned. Restore the case first.", "warning")
+    return redirect(request.referrer or url_for("admin.cases"))
+
+
+@bp.route("/cases/<reference>/archive", methods=["POST"])
+@admin_only
+def archive(reference):
+    case = cases.get_case_meta(reference) or abort(404)  # metadata only
+    if not EmptyForm().validate_on_submit():
+        abort(400)
+    restore = request.form.get("restore") == "1"
+    cases.set_archived(case, archived=not restore)
+    flash(f"{reference} {'restored' if restore else 'archived'}.", "success")
+    return redirect(request.referrer or url_for("admin.cases"))
+
+
 # users
 @bp.route("/users")
 @admin_only

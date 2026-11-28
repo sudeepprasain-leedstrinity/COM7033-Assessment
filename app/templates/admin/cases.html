@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, status, urgent, when, pager, cat %}
+{% block title %}Cases{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Cases</h1>
+  <p class="muted">Reference, category and progress only. What the student wrote is hidden from administrators.</p></div></div>
+
+<form class="card filters" method="get">
+  <div class="field"><label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="" {{ 'selected' if not f.status }}>Open</option>
+      <option value="all" {{ 'selected' if f.status == 'all' }}>All</option>
+      {% for s in ['New', 'In Progress', 'Awaiting Student', 'Closed'] %}<option {{ 'selected' if f.status == s }}>{{ s }}</option>{% endfor %}
+    </select></div>
+  <div class="field"><label for="category">Category</label>
+    <select id="category" name="category"><option value="">Any</option>
+      {% for c in ['Academic', 'Financial', 'Wellbeing', 'Disability', 'Accommodation', 'Other'] %}<option {{ 'selected' if f.category == c }}>{{ c }}</option>{% endfor %}
+    </select></div>
+  <div class="field"><label for="archived">Archive</label>
+    <select id="archived" name="archived">
+      <option value="" {{ 'selected' if not f.archived }}>Active cases</option>
+      <option value="1" {{ 'selected' if f.archived }}>Archived cases</option></select></div>
+  <div class="field"><label for="q">Reference</label><input id="q" name="q" type="text" value="{{ f.q }}" maxlength="40"></div>
+  <button class="btn" type="submit">Filter</button>
+  <a class="btn btn-plain" href="{{ url_for('admin.cases') }}">Reset</a>
+</form>
+
+<p class="muted small">{{ total }} case{{ '' if total == 1 else 's' }}</p>
+{% if cases %}
+<div class="table-box"><table>
+  <thead><tr><th>Reference</th><th>Category</th><th>Status</th><th>Owner</th><th>Updated</th><th>Actions</th></tr></thead>
+  <tbody>
+  {% for c in cases %}
+    <tr>
+      <td class="mono">{{ c.reference }}{{ urgent(c.priority) }}{% if c.is_archived %} <span class="badge">Archived</span>{% endif %}</td>
+      <td>{{ cat(c.category) }}</td>
+      <td>{{ status(c.status) }}</td>
+      <td>{{ c.assigned_staff_name or 'Nobody yet' }}</td>
+      <td>{{ when(c.updated_at) }}</td>
+      <td class="actions-cell">
+        {% if not c.is_archived and assign_form.staff_id.choices %}
+        <button class="btn btn-plain btn-small" type="button" data-dialog="assign-dialog"
+                data-action="{{ url_for('admin.assign', reference=c.reference) }}" data-title="{{ c.reference }}"
+                data-value="{{ c.assigned_staff_id or '' }}">{{ 'Reassign' if c.assigned_staff_id else 'Assign' }}</button>
+        {% endif %}
+        <form class="inline" method="post" action="{{ url_for('admin.archive', reference=c.reference) }}"
+              data-confirm="{{ 'Restore this case?' if c.is_archived else ('Archive this case? ' ~ c.assigned_staff_name ~ ' will lose access to it.' if c.assigned_staff_name else 'Archive this case? Nothing is deleted.') }}">
+          {{ csrf() }}{% if c.is_archived %}<input type="hidden" name="restore" value="1">{% endif %}
+          <button class="btn btn-small {{ 'btn-ok-outline' if c.is_archived else 'btn-danger-outline' }}" type="submit">{{ 'Restore' if c.is_archived else 'Archive' }}</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>{{ pager(page, pages, 'admin.cases', args) }}</div>
+{% else %}
+<div class="card"><p class="mb-0">No cases match.</p></div>
+{% endif %}
+
+
+<dialog id="assign-dialog">
+  <form method="post" action="">
+    {{ csrf() }}
+    <h2>Assign case</h2>
+    <p class="muted mono" data-fill></p>
+    <div class="field">
+      <label for="assign-staff">Staff member</label>
+      <select id="assign-staff" name="staff_id" data-prefill>
+        {% for value, label in assign_form.staff_id.choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="actions">
+      <button class="btn btn-plain" type="button" data-close>Cancel</button>
+      <button class="btn" type="submit">Save</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
