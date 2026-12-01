@@ -43,7 +43,11 @@ def app(tmp_path):
         "AUDIT_HMAC_KEY": "test-audit-key",
         "WTF_CSRF_ENABLED": False,       # enabled explicitly in the CSRF test
         "RATELIMIT_ENABLED": False,      # enabled explicitly in the rate-limit test
-        "USE_MOCK_MONGO": True,          
+        "USE_MOCK_MONGO": True,     
+
+        "STUDENT_EMAIL_DOMAINS": ("uni.test", "e2e.example.com","leedstrinity.ac.uk",),
+        "APP_BASE_URL": "http://localhost:5000",
+        "MAIL_SERVER": None,     
     })
     yield app
 
@@ -78,11 +82,11 @@ def login(client, email, password=PASSWORD, follow=False):
 def users(app):
     # create two student accounts, two staff accounts and one admin account
     return {
-        "sudeep": make_user(app, "student", "sudeep@uni.test", "Sudeep Prasain", "S1000001"),
-        "manish": make_user(app, "student", "manish@uni.test", "Manish Shrestha", "S1000002"),
-        "Emily": make_user(app, "staff", "emily@uni.test", "Emily Support"),
-        "tina": make_user(app, "staff", "tina@uni.test", "Tina Team"),
-        "Ughh": make_user(app, "admin", "ughh@uni.test", "Ughh Admin"),
+       "alice": make_user(app, "student", "alice@uni.test", "Alice Archer", "S1000001"),
+               "bob": make_user(app, "student", "bob@uni.test", "Bob Baker", "S1000002"),
+               "sam": make_user(app, "staff", "sam@uni.test", "Sam Support"),
+               "tina": make_user(app, "staff", "tina@uni.test", "Tina Team"),
+               "ada": make_user(app, "admin", "ada@uni.test", "Ada Admin"),
     }
 
 

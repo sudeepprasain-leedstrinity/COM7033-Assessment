@@ -63,6 +63,8 @@ class Config:
     # "Forgot password" links stay valid for this many minutes, and work only once
     RESET_TOKEN_MINUTES = 30
 
+    APP_BASE_URL = os.environ.get("APP_BASE_URL", "http://localhost:5000").rstrip("/")
+
    
     MAIL_SERVER = os.environ.get("MAIL_SERVER", "")
     MAIL_PORT = int(os.environ.get("MAIL_PORT", "587"))

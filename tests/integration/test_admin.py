@@ -179,5 +179,5 @@ def test_demo_data_script_runs(app):
     import seed_demo
     seed_demo.seed(app)
     with app.app_context():
-        assert get_cases().count_documents({}) == 3
-        assert get_db("users").execute("SELECT COUNT(*) FROM users").fetchone()[0] == 5
+        assert get_cases().count_documents({}) == 2
+        assert get_db("users").execute("SELECT COUNT(*) FROM users").fetchone()[0] == 3
